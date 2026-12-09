@@ -2,6 +2,7 @@ pipeline {
     agent any
 
     environment {
+        APP_NAME = 'benny-app'
         IMAGE_NAME = 'mileag0/mydevopsproject'
         IMAGE_TAG = "${BUILD_NUMBER}"
     }
@@ -51,12 +52,13 @@ pipeline {
                     bat '''
                         if exist gitops rmdir /s /q gitops
                         git clone https://%GIT_USER%:%GIT_TOKEN%@github.com/MileAgo/courseapp-gitops.git gitops
-                        powershell -Command "(Get-Content gitops/benny-app/dev/values.yaml) -replace 'tag: .*', 'tag: %IMAGE_TAG%' | Set-Content gitops/benny-app/dev/values.yaml"
+                        powershell -Command "$ErrorActionPreference = 'Stop'; (Get-Content gitops/benny-app/dev/%APP_NAME%.yaml) -replace 'tag: .*', 'tag: %IMAGE_TAG%' | Set-Content gitops/benny-app/dev/%APP_NAME%.yaml"
+                        if errorlevel 1 exit /b 1
                         cd gitops
                         git config user.name "jenkins"
                         git config user.email "jenkins@localhost"
-                        git add benny-app/dev/values.yaml
-                        git commit -m "Update image tag to %IMAGE_TAG%"
+                        git add benny-app/dev/%APP_NAME%.yaml
+                        git commit -m "Update %APP_NAME% image tag to %IMAGE_TAG%"
                         git push origin main
                     '''
                 }
