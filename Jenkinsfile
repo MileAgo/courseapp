@@ -1,15 +1,24 @@
 pipeline {
     agent any
 
+    parameters {
+        string(name: 'APP_NAME', defaultValue: 'benny-app', description: 'Application name (Docker repository and GitOps filename)')
+    }
+
     environment {
-        APP_NAME = 'benny-app'
-        IMAGE_NAME = 'mileag0/mydevopsproject'
+        APP_NAME = "${params.APP_NAME}"
+        IMAGE_NAME = "mileag0/${params.APP_NAME}"
         IMAGE_TAG = "${BUILD_NUMBER}"
     }
 
     stages {
         stage('Checkout') {
             steps {
+                script {
+                    if (!(params.APP_NAME ==~ /[a-z0-9]+(?:[._-][a-z0-9]+)*/)) {
+                        error('APP_NAME must use lowercase letters, numbers, and single separators (., _, -).')
+                    }
+                }
                 checkout scm
             }
         }
@@ -52,7 +61,7 @@ pipeline {
                     bat '''
                         if exist gitops rmdir /s /q gitops
                         git clone https://%GIT_USER%:%GIT_TOKEN%@github.com/MileAgo/courseapp-gitops.git gitops
-                        powershell -Command "$ErrorActionPreference = 'Stop'; (Get-Content gitops/benny-app/dev/%APP_NAME%.yaml) -replace 'tag: .*', 'tag: %IMAGE_TAG%' | Set-Content gitops/benny-app/dev/%APP_NAME%.yaml"
+                        powershell -Command "$ErrorActionPreference = 'Stop'; (Get-Content gitops/benny-app/dev/%APP_NAME%.yaml) -replace '^  repository: .*', '  repository: %IMAGE_NAME%' -replace '^  tag: .*', '  tag: %IMAGE_TAG%' | Set-Content gitops/benny-app/dev/%APP_NAME%.yaml"
                         if errorlevel 1 exit /b 1
                         cd gitops
                         git config user.name "jenkins"

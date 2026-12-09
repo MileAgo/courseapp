@@ -46,7 +46,9 @@ The `Jenkinsfile` has these stages:
 2. **Build** - builds the image and tags it with the build number and `latest`.
 3. **Security Scan** - scans the image with Trivy (run as a Docker container). The build fails on HIGH or CRITICAL vulnerabilities that have a fix available; unfixed ones in the base image are ignored.
 4. **Push** - logs in to Docker Hub and pushes both tags.
-5. **Update GitOps** - writes the new image tag to the GitOps repo so Argo CD deploys it.
+5. **Update GitOps** - writes the image repository and tag to `benny-app/dev/<APP_NAME>.yaml` so Argo CD deploys it.
+
+`APP_NAME` is a Jenkins parameter, defaulting to `benny-app`. Builds push `mileag0/<APP_NAME>:<BUILD_NUMBER>` and `:latest`. Each project must use its own app name. Its GitOps values file must already contain `image.repository` and `image.tag`, and its Argo CD Application must reference that file; changing this parameter does not register a new application in Argo CD.
 
 Setup needed in Jenkins:
 
@@ -58,7 +60,7 @@ The pipeline uses `bat` steps because Jenkins runs on Windows here. On a Linux a
 
 ## Deploy with Helm
 
-The chart's default image is `mileag0/mydevopsproject:latest`, which is the image Jenkins pushes.
+The chart's default image remains `mileag0/mydevopsproject:latest`. Jenkins now pushes `mileag0/<APP_NAME>`, and updates the GitOps image override after pushing successfully.
 
 ```bash
 helm lint chart
@@ -68,7 +70,7 @@ helm install benny chart
 To deploy a specific Jenkins build instead of `latest`:
 
 ```bash
-helm upgrade --install benny chart --set image.tag=<BUILD_NUMBER>
+helm upgrade --install benny chart --set image.repository=mileag0/benny-app --set image.tag=<BUILD_NUMBER>
 ```
 
 Check that it is running:
